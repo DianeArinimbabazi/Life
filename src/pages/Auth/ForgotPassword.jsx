@@ -1,78 +1,97 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTheme } from '../../context/ThemeContext';
+import * as authApi from '../../api/auth';
+import { Input } from '../../components/shared/Input';
+import { validateEmail } from '../../utils/validators';
 
 function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSent(true);
+    setError('');
+
+    const emailErr = validateEmail(email);
+    if (emailErr) { setError(emailErr); return; }
+
+    setLoading(true);
+    try {
+      await authApi.forgotPassword(email);
+      setSent(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="bg-[#0d1117] min-h-screen text-white flex flex-col items-center justify-center px-4">
-
-      {/* Main Card */}
-      <div className="w-full max-w-md text-center">
-
-        {/* Logo Circle */}
-        <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-6">
-          <div className="w-8 h-8 bg-blue-400 rounded-md"></div>
+    <div className="min-h-screen bg-page flex items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <div className="w-14 h-14 bg-gradient-to-br from-rose-500 to-mauve-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-rose-200 dark:shadow-rose-900/30">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <h1 className="text-2xl font-bold text-primary">Forgot password?</h1>
+          <p className="text-secondary text-sm mt-1">Enter your email and we'll send you a reset link.</p>
         </div>
 
-        <h2 className="text-2xl font-bold mb-3">Forgot password?</h2>
-        <p className="text-gray-400 text-sm mb-8">
-          Enter the email address associated with your account<br />
-          and we'll send you a link to reset your password.
-        </p>
-
-        {sent ? (
-          <div className="bg-[#161b22] border border-green-700 rounded-2xl p-6 text-center">
-            <p className="text-green-400 font-semibold">Reset link sent!</p>
-            <p className="text-gray-400 text-sm mt-2">Check your email inbox and follow the instructions.</p>
-          </div>
-        ) : (
-          <div className="space-y-4 text-left">
-            <div>
-              <label className="text-sm text-gray-400 mb-1 block">Email address</label>
-              <input
+        <div className="bg-card border border-themed rounded-2xl p-6 md:p-8 shadow-lg">
+          {sent ? (
+            <div className="text-center py-4">
+              <div className="w-16 h-16 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span className="text-3xl">{'\u{2709}'}</span>
+              </div>
+              <p className="text-rose-500 font-semibold text-lg">Reset link sent!</p>
+              <p className="text-secondary text-sm mt-2">Check your email inbox and follow the instructions.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                label="Email address"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full bg-[#161b22] border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 transition"
               />
-            </div>
-            <button
-              onClick={handleSubmit}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition"
-            >
-              Send reset link
-            </button>
-          </div>
-        )}
+              {error && <p className="text-rose-500 text-sm">{error}</p>}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-gradient-to-r from-rose-500 to-mauve-500 hover:from-rose-600 hover:to-mauve-600 disabled:opacity-50 text-white py-3 rounded-lg font-semibold transition shadow-md shadow-rose-200 dark:shadow-rose-900/30"
+              >
+                {loading ? 'Sending...' : 'Send reset link'}
+              </button>
+            </form>
+          )}
+        </div>
 
-        {/* Bottom Card */}
-        <div className="bg-[#161b22] border border-gray-800 rounded-2xl p-6 mt-6 space-y-4">
-          <Link
-            to="/login"
-            className="flex items-center justify-center gap-2 text-gray-400 hover:text-white transition text-sm"
-          >
-            ← Back to Login
+        <div className="bg-card border border-themed rounded-2xl p-5 mt-4 text-center shadow-lg">
+          <Link to="/login" className="text-secondary hover:text-primary transition text-sm flex items-center justify-center gap-1">
+            {'\u2190'} Back to Login
           </Link>
-          <p className="text-gray-500 text-sm">
+          <p className="text-muted text-xs mt-2">
             Don't have an account?{' '}
-            <Link to="/register" className="text-blue-400 hover:text-blue-300 transition">Sign up</Link>
+            <Link to="/register" className="text-rose-500 hover:text-rose-600 dark:text-rose-400 transition">Sign up</Link>
           </p>
         </div>
-      </div>
 
-      {/* Footer Links */}
-      <div className="flex gap-6 mt-12 text-gray-600 text-xs">
-        <Link to="/privacy" className="hover:text-gray-400 transition">Privacy Policy</Link>
-        <Link to="/terms" className="hover:text-gray-400 transition">Terms of Service</Link>
-        <Link to="/help" className="hover:text-gray-400 transition">Help Center</Link>
+        <div className="flex justify-end mt-4">
+          <button
+            onClick={toggleTheme}
+            className="text-muted hover:text-primary transition text-lg p-2 rounded-lg hover:bg-elevated"
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          >
+            {theme === 'dark' ? '\u{2600}' : '\u{1F319}'}
+          </button>
+        </div>
       </div>
     </div>
   );
